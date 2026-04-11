@@ -5,10 +5,10 @@
  *-----------------------------------------------------------------------------
  * Currently supported platform indentification defines include:
  */
-#ifdef EA_PLATFORM_PS4 // ifdef for code stripping purposes 
+#ifdef EA_PLATFORM_PS4 // ifdef for code stripping purposes
 // EA_PLATFORM_PS4 (EA_PLATFORM_KETTLE)
 #endif
-#ifdef EA_PLATFORM_XBOXONE // ifdef for code stripping purposes 
+#ifdef EA_PLATFORM_XBOXONE // ifdef for code stripping purposes
  // EA_PLATFORM_XBOXONE (EA_PLATFORM_CAPILANO)
  // EA_PLATFORM_XBOXONE_XDK (EA_PLATFORM_CAPILANO_XDK), set by capilano_config package
  // EA_PLATFORM_XBOXONE_ADK (EA_PLATFORM_CAPILANO_ADK), set by capilano_config package
@@ -20,6 +20,7 @@
 //    EA_PLATFORM_OSX
 //    EA_PLATFORM_LINUX
 //    EA_PLATFORM_SAMSUNG_TV
+//    EA_PLATFORM_WASM
 //    EA_PLATFORM_WINDOWS
 //    EA_PLATFORM_WIN32
 //    EA_PLATFORM_WIN64
@@ -38,7 +39,7 @@
 //    EA_ABI_ARM64_APPLE    (similar to eabi but not identical) https://developer.apple.com/library/ios/documentation/Xcode/Conceptual/iPhoneOSABIReference/Articles/ARM64FunctionCallingConventions.html
 //    EA_ABI_ARM_WINCE      (similar to eabi but not identical)
 //
-// Other definitions emanated from this file inclue:
+// Other definitions emanating from this file include:
 //    EA_PLATFORM_NAME = <string>
 //    EA_PLATFORM_DESCRIPTION = <string>
 //    EA_PROCESSOR_XXX
@@ -96,7 +97,9 @@
 	#define EA_PLATFORM_DESKTOP 1
 #endif
 
-#if defined(EA_PLATFORM_PS4) || defined(__ORBIS__) || defined(EA_PLATFORM_KETTLE)
+#if defined(EA_PLATFORM_EXTERNAL)
+	// EA_PLATFORM_EXTERNAL is a pseudo-platform which is defined by external build systems. It allows the build system to define a new platform rather than relying on this file.
+#elif defined(EA_PLATFORM_PS4) || defined(__ORBIS__) || defined(EA_PLATFORM_KETTLE)
 	// PlayStation 4
 	// Orbis was Sony's code-name for the platform, which is now obsolete.
 	// Kettle was an EA-specific code-name for the platform, which is now obsolete.
@@ -118,7 +121,7 @@
 	#define EA_PLATFORM_CONSOLE 1
 	#define EA_PLATFORM_SONY 1
 	#define EA_PLATFORM_POSIX 1
-	// #define EA_POSIX_THREADS_AVAILABLE 1  // POSIX threading API is available but discouraged.  Sony indicated use of the scePthreads* API is preferred. 
+	// #define EA_POSIX_THREADS_AVAILABLE 1  // POSIX threading API is available but discouraged.  Sony indicated use of the scePthreads* API is preferred.
 	#define EA_PROCESSOR_X86_64 1
 	#if defined(__GNUC__) || defined(__clang__)
 		#define EA_ASM_STYLE_ATT 1
@@ -166,8 +169,8 @@
 	#define EA_WINAPI_FAMILY_TV_APP      1003
 	#define EA_WINAPI_FAMILY_TV_TITLE    1004
 	#define EA_WINAPI_FAMILY_GAMES       1006
-	
-	#if defined(WINAPI_FAMILY) 
+
+	#if defined(WINAPI_FAMILY)
 		#include <winapifamily.h>
 		#if defined(WINAPI_FAMILY_TV_TITLE) && WINAPI_FAMILY == WINAPI_FAMILY_TV_TITLE
 			#define EA_WINAPI_FAMILY EA_WINAPI_FAMILY_TV_TITLE
@@ -607,18 +610,24 @@
 
 	// EA_PLATFORM_WINRT
 	// This is a subset of Windows which is used for tablets and the "Metro" (restricted) Windows user interface.
-	// WinRT doesn't doesn't have access to the Windows "desktop" API, but WinRT can nevertheless run on 
+	// WinRT doesn't doesn't have access to the Windows "desktop" API, but WinRT can nevertheless run on
 	// desktop computers in addition to tablets. The Windows Phone API is a subset of WinRT and is not included
 	// in it due to it being only a part of the API.
 	#if defined(__cplusplus_winrt)
-		#define EA_PLATFORM_WINRT 1 
+		#define EA_PLATFORM_WINRT 1
 	#endif
 
-// Sun (Solaris)
-// __SUNPRO_CC is defined by the Sun compiler.
-// __sun is defined by the GCC compiler.
-// __i386 is defined by the Sun and GCC compilers.
-// __sparc is defined by the Sun and GCC compilers.
+// WASM (WebAssembly)
+// EMSCRIPTEN is defined by the emscripten compiler.
+#elif defined(EA_PLATFORM_WASM) || defined(EMSCRIPTEN)
+	#define EA_PLATFORM_UNIX 1
+	#define EA_PLATFORM_POSIX 1
+	#define EA_PLATFORM_NAME "Wasm"
+	#define EA_PROCESSOR_WASM 1
+	#define EA_SYSTEM_LITTLE_ENDIAN 1
+	#define EA_PLATFORM_DESCRIPTION "Web Assembly"
+	#define EA_PLATFORM_DESKTOP 1
+
 #else
 	#error Unknown platform
 	#error Unknown processor
@@ -672,7 +681,7 @@
 #endif
 
 // EA_PLATFORM_MIN_MALLOC_ALIGNMENT
-// This defines the minimal alignment that the platform's malloc 
+// This defines the minimal alignment that the platform's malloc
 // implementation will return. This should be used when writing custom
 // allocators to ensure that the alignment matches that of malloc
 #ifndef EA_PLATFORM_MIN_MALLOC_ALIGNMENT
@@ -714,12 +723,12 @@
 // This the expected best guess values for the targets that we can make at compilation time.
 
 #ifndef EA_CACHE_LINE_SIZE
-	#if   defined(EA_PROCESSOR_X86)      
+	#if   defined(EA_PROCESSOR_X86)
 		#define EA_CACHE_LINE_SIZE 32    // This is the minimum possible value.
-	#elif defined(EA_PROCESSOR_X86_64)  
+	#elif defined(EA_PROCESSOR_X86_64)
 		#define EA_CACHE_LINE_SIZE 64    // This is the minimum possible value
 	#elif defined(EA_PROCESSOR_ARM32)
-		#define EA_CACHE_LINE_SIZE 32    // This varies between implementations and is usually 32 or 64. 
+		#define EA_CACHE_LINE_SIZE 32    // This varies between implementations and is usually 32 or 64.
 	#elif defined(EA_PROCESSOR_ARM64)
 		#define EA_CACHE_LINE_SIZE 64    // Cache line Cortex-A8  (64 bytes) http://shervinemami.info/armAssembly.html however this remains to be mostly an assumption at this stage
 	#elif (EA_PLATFORM_WORD_SIZE == 4)
